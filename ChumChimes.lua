@@ -361,6 +361,24 @@ local function BattleTagName(account)
     return tag and tag:match("^([^#]+)") or nil
 end
 
+-- The server number inside a character's ID: "Player-7055-0155A7D6" -> "7055"
+local function ServerID(guid)
+    if type(guid) ~= "string" or IsSecret(guid) then return nil end
+    return guid:match("^Player%-(%d+)%-")
+end
+
+-- In WoW Forever every ruleset (Normal, Roleplay, PvP...) is its own world, so a
+-- Battle.net friend on another ruleset can be in "Undercity" without ever being
+-- near you. Their character ID carries a server number; only count them when it
+-- matches yours. Retail mixes servers in the same zones, so it skips this check.
+local IS_RETAIL = (WOW_PROJECT_ID == nil) or (WOW_PROJECT_ID == (WOW_PROJECT_MAINLINE or 1))
+local function SameWorld(guid)
+    if IS_RETAIL then return true end
+    local mine, theirs = ServerID(UnitGUID("player")), ServerID(guid)
+    if mine and theirs then return mine == theirs end
+    return true   -- not enough info to tell, so don't hide them
+end
+
 local function ReadBnet(found, zoneA, zoneB, me)
     if not (ChumChimesDB.bnet and C_BattleNet and C_BattleNet.GetFriendAccountInfo and BNGetNumFriends) then return end
     local _, numOnline = BNGetNumFriends()
@@ -370,7 +388,7 @@ local function ReadBnet(found, zoneA, zoneB, me)
         for j = 1, numGames do
             local game = C_BattleNet.GetFriendGameAccountInfo(i, j)
             if game and game.isOnline and game.clientProgram == (BNET_CLIENT_WOW or "WoW")
-                and SameGameFlavor(game.wowProjectID) and game.characterName
+                and SameGameFlavor(game.wowProjectID) and game.characterName and SameWorld(game.playerGuid)
                 and game.areaName and (game.areaName == zoneA or game.areaName == zoneB) then
                 local full = FullName(game.characterName, game.realmName)
                 if full and not IsMe(Key(full), game.playerGuid, me) then

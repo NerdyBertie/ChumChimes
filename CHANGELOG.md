@@ -1,5 +1,10 @@
 # Chum Chimes
 
+## v1.1.2
+
+### Fixed
+- WoW Forever: Battle.net friends on a different ruleset no longer chime. Each ruleset (Normal, Roleplay, PvP...) is its own world, so a friend in "Undercity" on another ruleset isn't really in your Undercity. Thanks to Tom and Johnny for spotting it!
+
 ## v1.1.1
 
 ### Changed
